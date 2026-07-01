@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caixa do Freelancer — Gestão Financeira para Autônomos</title>
+  <meta name="description" content="Protótipo acadêmico aplicando Contabilidade Gerencial (DRE, Ponto de Equilíbrio) e Finanças Comportamentais (Viés do Presente, Princípio da Entidade).">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter','system-ui','sans-serif'] },
+          colors: {
+            background: 'var(--background)',
+            foreground: 'var(--foreground)',
+            card: 'var(--card)',
+            border: 'var(--border)',
+            accent: 'var(--accent)',
+            muted: 'var(--muted)',
+            'muted-foreground': 'var(--muted-foreground)',
+            primary: 'var(--primary)',
+            secondary: 'var(--secondary)',
+            destructive: 'var(--destructive)',
+            'destructive-foreground': 'var(--destructive-foreground)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --accent: #f1f5f9;
+      --muted: #f1f5f9;
+      --muted-foreground: #64748b;
+      --primary: #6366f1;
+      --secondary: #e2e8f0;
+      --destructive: #ef4444;
+      --destructive-foreground: #ffffff;
+    }
+    .dark {
+      --background: #0b0f19;
+      --foreground: #e2e8f0;
+      --card: #111827;
+      --border: #1e293b;
+      --accent: #1e293b;
+      --muted: #1e293b;
+      --muted-foreground: #94a3b8;
+      --primary: #818cf8;
+      --secondary: #1e293b;
+      --destructive: #f87171;
+      --destructive-foreground: #0b0f19;
+    }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .gradient-text { background: linear-gradient(135deg, #8b5cf6, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    input[type=range] { accent-color: #8b5cf6; }
+    .card-glass { background: var(--card); border: 1px solid var(--border); }
+    .dark .card-glass { background: rgba(17,24,39,0.7); backdrop-filter: blur(10px); }
+    .progress-bar { background: linear-gradient(90deg, #34d399, #22d3ee); }
+    .btn-primary { background: linear-gradient(135deg, #8b5cf6, #06b6d4); }
+    .kpi-red { border-left: 3px solid #f87171; }
+    .kpi-emerald { border-left: 3px solid #34d399; }
+    .kpi-violet { border-left: 3px solid #a78bfa; }
+    .kpi-amber { border-left: 3px solid #fbbf24; }
+    .chart-container { position: relative; height: 280px; width: 100%; }
+  </style>
+</head>
+<body class="bg-background text-foreground transition-colors min-h-screen">
+
+<!-- ========================== APP ========================== -->
+<div class="max-w-7xl mx-auto px-4 py-8 md:px-8 md:py-12">
+
+  <!-- HEADER -->
+  <header class="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div>
+      <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1 text-xs text-muted-foreground">
+        ✨ Protótipo acadêmico
+      </div>
+      <h1 class="text-3xl font-bold tracking-tight md:text-5xl">
+        Caixa do <span class="gradient-text">Freelancer</span>
+      </h1>
+      <p class="mt-2 max-w-2xl text-sm text-muted-foreground md:text-base">
+        Ferramenta aplicando <em>Contabilidade Gerencial</em> (DRE, Ponto de Equilíbrio, Liquidez) e
+        <em>Finanças Comportamentais</em> (Viés do Presente, Princípio da Entidade).
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="btnTheme" class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        🌙 Escuro
+      </button>
+      <button onclick="setReceita(10000)" class="rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        Mês alto · R$ 10k
+      </button>
+      <button onclick="setReceita(6000)" class="rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        Médio · R$ 6k
+      </button>
+      <button onclick="setReceita(3000)" class="rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        Baixo · R$ 3k
+      </button>
+      <button onclick="exportarJSON()" class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        ⬇️ Exportar
+      </button>
+      <button onclick="resetar()" class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 text-xs font-medium hover:bg-accent transition">
+        🔄 Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- GRID PRINCIPAL -->
+  <div class="grid gap-6 lg:grid-cols-3">
+
+    <!-- COLUNA ESQUERDA — INPUTS -->
+    <section class="space-y-6 lg:col-span-1">
+
+      <!-- RECEITA -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-3 text-sm font-medium text-muted-foreground">
+          📈 Receita do mês
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-sm text-muted-foreground">R$</span>
+          <input id="inputReceita" type="number" class="w-full bg-transparent text-3xl font-bold tracking-tight outline-none" value="6000">
+        </div>
+        <input id="rangeReceita" type="range" min="0" max="15000" step="100" value="6000" class="mt-3 w-full">
+        <div class="mt-1 flex justify-between text-[10px] text-muted-foreground">
+          <span>R$ 0</span><span>R$ 15k</span>
+        </div>
+      </div>
+
+      <!-- PRÓ-LABORE -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
+          👤 Pró-labore (PF)
+        </div>
+        <p class="mb-3 text-xs text-muted-foreground">
+          <strong>Princípio da Entidade:</strong> separe o que é da Pessoa Jurídica (negócio) do que vai para você Pessoa Física.
+        </p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-sm text-muted-foreground">R$</span>
+          <input id="inputProlabore" type="number" class="w-full bg-transparent text-2xl font-semibold outline-none" value="2500">
+        </div>
+      </div>
+
+      <!-- VALOR-HORA MÍNIMO -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
+          ⏱️ Valor-hora mínimo
+        </div>
+        <p class="mb-3 text-xs text-muted-foreground">
+          Quanto você precisa cobrar por hora para cobrir custos + pró-labore.
+        </p>
+        <label class="text-xs text-muted-foreground">Horas/mês trabalhadas</label>
+        <input id="inputHoras" type="number" class="w-full bg-transparent text-2xl font-semibold outline-none" value="120">
+        <input id="rangeHoras" type="range" min="20" max="200" step="5" value="120" class="mt-2 w-full" style="accent-color:#06b6d4">
+        <div class="mt-3 rounded-lg border border-border bg-background/40 p-3">
+          <div class="text-[11px] uppercase tracking-wider text-muted-foreground">Cobre no mínimo</div>
+          <div id="valorHoraDisplay" class="text-2xl font-bold gradient-text">R$ 44/h</div>
+        </div>
+      </div>
+
+      <!-- RESERVA -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-3 text-sm font-medium text-muted-foreground">
+          🐷 Reserva de emergência
+        </div>
+        <div class="mb-2 flex items-end justify-between">
+          <span id="reservaDisplay" class="text-2xl font-semibold">R$ 4.200</span>
+          <span id="metaReservaDisplay" class="text-xs text-muted-foreground">meta R$ 16.950</span>
+        </div>
+        <div class="h-2 overflow-hidden rounded-full bg-secondary">
+          <div id="barraReserva" class="h-full progress-bar transition-all" style="width:25%"></div>
+        </div>
+        <p id="pctReservaText" class="mt-2 text-[11px] text-muted-foreground">Liquidez = 6× custos fixos (R$ 2.825 × 6) · 25%</p>
+        <button id="btnAportar" onclick="aportar()" class="mt-3 w-full rounded-md btn-primary px-3 py-2 text-sm font-medium text-white disabled:opacity-40 transition">
+          + Aportar sobra do mês (R$ 1.175)
+        </button>
+      </div>
+    </section>
+
+    <!-- COLUNA CENTRAL/DIREITA -->
+    <section class="space-y-6 lg:col-span-2">
+
+      <!-- KPIs -->
+      <div class="grid gap-4 sm:grid-cols-4">
+        <div class="card-glass rounded-xl p-4 kpi-cyan">
+          <div class="flex items-center gap-2 mb-1 text-xs text-muted-foreground">
+            🎯 Ponto de Equilíbrio
+          </div>
+          <div id="kpiPE" class="text-xl font-bold">R$ 5.825</div>
+          <div class="text-[11px] text-muted-foreground">Custos PJ + Pró-labore</div>
+        </div>
+        <div id="kpiSobraCard" class="card-glass rounded-xl p-4 kpi-emerald">
+          <div class="flex items-center gap-2 mb-1 text-xs text-muted-foreground">
+            💰 Sobra do mês
+          </div>
+          <div id="kpiSobra" class="text-xl font-bold">R$ 175</div>
+          <div id="kpiSobraHint" class="text-[11px] text-muted-foreground">Lucro disponível</div>
+        </div>
+        <div class="card-glass rounded-xl p-4 kpi-violet">
+          <div class="flex items-center gap-2 mb-1 text-xs text-muted-foreground">
+            📊 Margem líquida
+          </div>
+          <div id="kpiMargem" class="text-xl font-bold">2.9%</div>
+          <div class="text-[11px] text-muted-foreground">Sobra / Receita</div>
+        </div>
+        <div class="card-glass rounded-xl p-4 kpi-amber">
+          <div class="flex items-center gap-2 mb-1 text-xs text-muted-foreground">
+            🏢 Custo total
+          </div>
+          <div id="kpiCusto" class="text-xl font-bold">R$ 3.325</div>
+          <div id="kpiCustoHint" class="text-[11px] text-muted-foreground">Fixo R$ 2.825 · Var R$ 500</div>
+        </div>
+      </div>
+
+      <!-- ALERTAS -->
+      <div id="alertas"></div>
+
+      <!-- GASTOS MENSAIS (ONDE INSERIR OS GASTOS) -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2 text-sm font-medium">
+            🏢 Gastos mensais da PJ <span class="text-[11px] text-muted-foreground font-normal">— clique para editar, adicione novos abaixo</span>
+          </div>
+          <div class="text-xs text-muted-foreground">Total: <span id="totalGastos" class="font-semibold text-foreground">R$ 3.325</span></div>
+        </div>
+
+        <!-- Lista de gastos -->
+        <div id="listaGastos" class="space-y-2 mb-4"></div>
+
+        <!-- Adicionar novo gasto -->
+        <div class="flex flex-col sm:flex-row gap-2 pt-3 border-t border-border">
+          <input id="novoNome" type="text" placeholder="Nome do gasto (ex: Uber, Almoço)" class="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary">
+          <input id="novoValor" type="number" placeholder="Valor R$" class="w-full sm:w-32 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary">
+          <select id="novoTipo" class="w-full sm:w-36 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary">
+            <option value="fixo">🔒 Fixo</option>
+            <option value="variavel">📉 Variável</option>
+          </select>
+          <button onclick="addGasto()" class="inline-flex items-center justify-center gap-1.5 rounded-md btn-primary px-4 py-2 text-sm font-medium text-white transition">
+            + Adicionar
+          </button>
+        </div>
+      </div>
+
+      <!-- DRE SIMPLIFICADA -->
+      <div class="card-glass rounded-xl p-5">
+        <div class="flex items-center gap-2 mb-4 text-sm font-medium">
+          📋 DRE Simplificada <span class="text-[11px] text-muted-foreground font-normal">— Demonstração do Resultado do Exercício</span>
+        </div>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between py-1 border-b border-border/50">
+            <span class="text-muted-foreground">Receita Bruta</span>
+            <span id="dreReceita" class="font-semibold">R$ 6.000</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-border/50">
+            <span class="text-muted-foreground">(−) Custos Fixos (PJ)</span>
+            <span id="dreFixo" class="text-red-400 font-medium">− R$ 2.825</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-border/50">
+            <span class="text-muted-foreground">(−) Custos Variáveis</span>
+            <span id="dreVar" class="text-red-400 font-medium">− R$ 500</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-border/50">
+            <span class="text-muted-foreground">(=) Margem de Contribuição</span>
+            <span id="dreMC" class="font-semibold">R$ 2.675</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-border/50">
+            <span class="text-muted-foreground">(−) Pró-labore (PF)</span>
+            <span id="drePF" class="text-amber-400 font-medium">− R$ 2.500</span>
+          </div>
+          <div class="flex justify-between py-2 mt-1 rounded-lg bg-accent/50 px-3">
+            <span class="font-semibold">Resultado Líquido</span>
+            <span id="dreResultado" class="font-bold text-lg">R$ 175</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div class="grid gap-6 md:grid-cols-2">
+        <!-- PIE CHART -->
+        <div class="card-glass rounded-xl p-5">
+          <div class="text-sm font-medium mb-3">🍰 Composição dos gastos</div>
+          <div class="chart-container"><canvas id="pieChart"></canvas></div>
+        </div>
+        <!-- BAR CHART -->
+        <div class="card-glass rounded-xl p-5">
+          <div class="text-sm font-medium mb-3">📊 Receita anual (simulação)</div>
+          <div class="chart-container"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="mt-16 text-center text-xs text-muted-foreground pb-8">
+    Protótipo acadêmico — Finanças Comportamentais & Contabilidade Gerencial · 2024
+  </footer>
+</div>
+
+<!-- ========================== JAVASCRIPT ========================== -->
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DADOS INICIAIS
+// ═══════════════════════════════════════════════════════════════
+const GASTOS_INICIAIS = [
+  { id: '1', nome: 'Aluguel + Condomínio', valor: 1800, tipo: 'fixo' },
+  { id: '2', nome: 'Energia + Internet', valor: 350, tipo: 'fixo' },
+  { id: '3', nome: 'Mercado', valor: 900, tipo: 'variavel' },
+  { id: '4', nome: 'Softwares (Adobe, Figma)', valor: 250, tipo: 'fixo' },
+  { id: '5', nome: 'Impostos (DAS MEI)', valor: 75, tipo: 'fixo' },
+  { id: '6', nome: 'Transporte', valor: 300, tipo: 'variavel' },
+];
+
+const HISTORICO_ANUAL = [
+  { mes: 'Jan', receita: 7200 }, { mes: 'Fev', receita: 3100 },
+  { mes: 'Mar', receita: 9800 }, { mes: 'Abr', receita: 5400 },
+  { mes: 'Mai', receita: 2200 }, { mes: 'Jun', receita: 11200 },
+  { mes: 'Jul', receita: 4600 }, { mes: 'Ago', receita: 8100 },
+  { mes: 'Set', receita: 3500 }, { mes: 'Out', receita: 6900 },
+  { mes: 'Nov', receita: 10400 }, { mes: 'Dez', receita: 5800 },
+];
+
+const LS_KEY = 'caixa-freelancer-v1';
+const THEME_KEY = 'caixa-freelancer-theme';
+
+// ═══════════════════════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════════════════════
+let receita = 6000;
+let gastos = JSON.parse(JSON.stringify(GASTOS_INICIAIS));
+let retiradaPF = 2500;
+let reserva = 4200;
+let horas = 120;
+let theme = 'dark';
+
+// Carregar do localStorage
+function carregar() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (typeof p.receita === 'number') receita = p.receita;
+      if (Array.isArray(p.gastos)) gastos = p.gastos;
+      if (typeof p.retiradaPF === 'number') retiradaPF = p.retiradaPF;
+      if (typeof p.reserva === 'number') reserva = p.reserva;
+      if (typeof p.horas === 'number') horas = p.horas;
+    }
+  } catch (e) {}
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    if (t) theme = t;
+  } catch (e) {}
+}
+
+function salvar() {
+  localStorage.setItem(LS_KEY, JSON.stringify({ receita, gastos, retiradaPF, reserva, horas }));
+  localStorage.setItem(THEME_KEY, theme);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ═══════════════════════════════════════════════════════════════
+// DOM REFS
+// ═══════════════════════════════════════════════════════════════
+const $ = (id) => document.getElementById(id);
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+function render() {
+  // Inputs
+  $('inputReceita').value = receita;
+  $('rangeReceita').value = receita;
+  $('inputProlabore').value = retiradaPF;
+  $('inputHoras').value = horas;
+  $('rangeHoras').value = horas;
+
+  // Cálculos
+  const custoFixo = gastos.filter(g => g.tipo === 'fixo').reduce((s, g) => s + g.valor, 0);
+  const custoVariavel = gastos.filter(g => g.tipo === 'variavel').reduce((s, g) => s + g.valor, 0);
+  const custoTotal = custoFixo + custoVariavel;
+  const pontoEquilibrio = custoTotal + retiradaPF;
+  const sobra = receita - pontoEquilibrio;
+  const metaReserva = custoFixo * 6;
+  const pctReserva = Math.min(100, (reserva / Math.max(metaReserva, 1)) * 100);
+  const valorHoraMinimo = horas > 0 ? pontoEquilibrio / horas : 0;
+  const margem = receita > 0 ? (sobra / receita) * 100 : 0;
+
+  // KPIs
+  $('kpiPE').textContent = brl(pontoEquilibrio);
+  $('kpiSobra').textContent = brl(sobra);
+  $('kpiSobraHint').textContent = sobra >= 0 ? 'Lucro disponível' : 'Déficit';
+  $('kpiSobraCard').className = 'card-glass rounded-xl p-4 ' + (sobra >= 0 ? 'kpi-emerald' : 'kpi-red');
+  $('kpiMargem').textContent = margem.toFixed(1) + '%';
+  $('kpiCusto').textContent = brl(custoTotal);
+  $('kpiCustoHint').textContent = `Fixo ${brl(custoFixo)} · Var ${brl(custoVariavel)}`;
+
+  // Reserva
+  $('reservaDisplay').textContent = brl(reserva);
+  $('metaReservaDisplay').textContent = 'meta ' + brl(metaReserva);
+  $('barraReserva').style.width = pctReserva + '%';
+  $('pctReservaText').textContent = `Liquidez = 6× custos fixos (${brl(custoFixo)} × 6) · ${pctReserva.toFixed(0)}%`;
+  $('btnAportar').disabled = sobra <= 0;
+  $('btnAportar').textContent = '+ Aportar sobra do mês (' + brl(Math.max(0, sobra)) + ')';
+
+  // Valor-hora
+  $('valorHoraDisplay').textContent = brl(valorHoraMinimo) + '/h';
+
+  // Lista de gastos
+  $('totalGastos').textContent = brl(custoTotal);
+  const lista = $('listaGastos');
+  lista.innerHTML = '';
+  gastos.forEach(g => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 p-2 rounded-lg border border-border bg-background/40 hover:bg-accent/30 transition';
+    const badge = g.tipo === 'fixo'
+      ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-400 border border-violet-500/20">fixo</span>'
+      : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/20">variável</span>';
+    row.innerHTML = `
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="font-medium text-sm truncate">${g.nome}</span>
+          ${badge}
+        </div>
+      </div>
+      <input type="number" value="${g.valor}" data-id="${g.id}" class="gasto-valor w-24 bg-transparent text-right text-sm font-semibold outline-none border-b border-transparent hover:border-border focus:border-primary transition">
+      <button onclick="removeGasto('${g.id}')" class="text-muted-foreground hover:text-destructive transition" title="Remover">🗑️</button>
+    `;
+    lista.appendChild(row);
+  });
+  // Bind edit de valor
+  document.querySelectorAll('.gasto-valor').forEach(inp => {
+    inp.onchange = (e) => {
+      const id = e.target.dataset.id;
+      const v = parseFloat(e.target.value) || 0;
+      const g = gastos.find(x => x.id === id);
+      if (g) { g.valor = v; salvar(); render(); }
+    };
+  });
+
+  // Alertas
+  const alertas = $('alertas');
+  alertas.innerHTML = '';
+  if (sobra < 0) {
+    alertas.innerHTML += `
+      <div class="rounded-xl border border-red-500/20 bg-red-500/10 p-4 mb-4">
+        <div class="flex items-center gap-2 font-semibold text-red-400 text-sm">⚠️ Insolvência projetada</div>
+        <p class="text-xs text-red-300/80 mt-1">Seus gastos + pró-labore superam a receita. Reduza custos variáveis ou aumente a precificação.</p>
+      </div>`;
+  }
+  if (receita >= 8000 && sobra > 0 && sobra < 1500) {
+    alertas.innerHTML += `
+      <div class="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 mb-4">
+        <div class="flex items-center gap-2 font-semibold text-amber-400 text-sm">🧠 Viés do Presente detectado</div>
+        <p class="text-xs text-amber-300/80 mt-1">Você teve uma receita alta, mas a sobra ficou baixa. Isso indica gasto impulsivo. Priorize aportar antes de consumir.</p>
+      </div>`;
+  }
+  if (sobra >= 1500) {
+    alertas.innerHTML += `
+      <div class="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 mb-4">
+        <div class="flex items-center gap-2 font-semibold text-emerald-400 text-sm">✅ Saúde financeira</div>
+        <p class="text-xs text-emerald-300/80 mt-1">Sobra confortável. Considere aportar na reserva ou reinvestir no negócio.</p>
+      </div>`;
+  }
+
+  // DRE
+  $('dreReceita').textContent = brl(receita);
+  $('dreFixo').textContent = '− ' + brl(custoFixo);
+  $('dreVar').textContent = '− ' + brl(custoVariavel);
+  $('dreMC').textContent = brl(receita - custoTotal);
+  $('drePF').textContent = '− ' + brl(retiradaPF);
+  $('dreResultado').textContent = brl(sobra);
+  $('dreResultado').className = 'font-bold text-lg ' + (sobra >= 0 ? 'text-emerald-400' : 'text-red-400');
+
+  // Charts
+  updateCharts(custoFixo, custoVariavel, sobra, pontoEquilibrio);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AÇÕES
+// ═══════════════════════════════════════════════════════════════
+function setReceita(v) { receita = v; salvar(); render(); }
+
+function addGasto() {
+  const nome = $('novoNome').value.trim();
+  const valor = parseFloat($('novoValor').value);
+  const tipo = $('novoTipo').value;
+  if (!nome || !Number.isFinite(valor) || valor <= 0) return;
+  gastos.push({ id: uid(), nome, valor, tipo });
+  $('novoNome').value = '';
+  $('novoValor').value = '';
+  salvar();
+  render();
+}
+
+function removeGasto(id) {
+  gastos = gastos.filter(g => g.id !== id);
+  salvar();
+  render();
+}
+
+function aportar() {
+  const custoFixo = gastos.filter(g => g.tipo === 'fixo').reduce((s, g) => s + g.valor, 0);
+  const custoVariavel = gastos.filter(g => g.tipo === 'variavel').reduce((s, g) => s + g.valor, 0);
+  const sobra = receita - (custoFixo + custoVariavel + retiradaPF);
+  if (sobra > 0) { reserva += sobra; salvar(); render(); }
+}
+
+function resetar() {
+  if (!confirm('Restaurar valores iniciais? Isso apagará suas alterações.')) return;
+  receita = 6000;
+  gastos = JSON.parse(JSON.stringify(GASTOS_INICIAIS));
+  retiradaPF = 2500;
+  reserva = 4200;
+  horas = 120;
+  salvar();
+  render();
+}
+
+function exportarJSON() {
+  const data = { receita, gastos, retiradaPF, reserva, horas };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'caixa-freelancer.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  $('btnTheme').textContent = theme === 'dark' ? '🌙 Escuro' : '☀️ Claro';
+  salvar();
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHART.JS
+// ═══════════════════════════════════════════════════════════════
+let pieChartInst = null;
+let barChartInst = null;
+
+function updateCharts(custoFixo, custoVariavel, sobra, pontoEquilibrio) {
+  const isDark = theme === 'dark';
+  const textColor = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)';
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+  // Pie
+  const pieCtx = $('pieChart').getContext('2d');
+  if (pieChartInst) pieChartInst.destroy();
+  pieChartInst = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Custos Fixos (PJ)', 'Custos Variáveis', 'Pró-labore (PF)', 'Sobra / Lucro'],
+      datasets: [{
+        data: [custoFixo, custoVariavel, retiradaPF, Math.max(0, sobra)],
+        backgroundColor: ['#8b5cf6', '#06b6d4', '#f59e0b', '#10b981'],
+        borderWidth: 0,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: textColor, padding: 16, font: { size: 11 } } }
+      },
+      cutout: '60%'
+    }
+  });
+
+  // Bar
+  const barCtx = $('barChart').getContext('2d');
+  if (barChartInst) barChartInst.destroy();
+  barChartInst = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: HISTORICO_ANUAL.map(h => h.mes),
+      datasets: [{
+        label: 'Receita',
+        data: HISTORICO_ANUAL.map(h => h.receita),
+        backgroundColor: HISTORICO_ANUAL.map(h => h.receita < pontoEquilibrio ? '#ef4444' : '#6366f1'),
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: isDark ? '#1e293b' : '#ffffff',
+          titleColor: isDark ? '#e2e8f0' : '#0f172a',
+          bodyColor: isDark ? '#94a3b8' : '#475569',
+          borderColor: isDark ? '#334155' : '#e2e8f0',
+          borderWidth: 1,
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } },
+        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 }, callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════════════
+$('inputReceita').addEventListener('input', e => { receita = Number(e.target.value) || 0; $('rangeReceita').value = receita; salvar(); render(); });
+$('rangeReceita').addEventListener('input', e => { receita = Number(e.target.value); $('inputReceita').value = receita; salvar(); render(); });
+$('inputProlabore').addEventListener('input', e => { retiradaPF = Number(e.target.value) || 0; salvar(); render(); });
+$('inputHoras').addEventListener('input', e => { horas = Number(e.target.value) || 0; $('rangeHoras').value = horas; salvar(); render(); });
+$('rangeHoras').addEventListener('input', e => { horas = Number(e.target.value); $('inputHoras').value = horas; salvar(); render(); });
+$('btnTheme').addEventListener('click', toggleTheme);
+$('novoNome').addEventListener('keydown', e => { if (e.key === 'Enter') addGasto(); });
+$('novoValor').addEventListener('keydown', e => { if (e.key === 'Enter') addGasto(); });
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+carregar();
+document.documentElement.classList.toggle('dark', theme === 'dark');
+$('btnTheme').textContent = theme === 'dark' ? '🌙 Escuro' : '☀️ Claro';
+render();
+</script>
+
+</body>
+</html>
